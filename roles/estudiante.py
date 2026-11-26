@@ -1,4 +1,4 @@
-from usuarios import Usuario
+from modelos.usuarios import Usuario
 
 # HERENCIA: Estudiante es un Usuario y agrega el dato específico de su paralelo.
 class Estudiante(Usuario):

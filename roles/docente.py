@@ -1,4 +1,4 @@
-from usuarios import Usuario
+from modelos.usuarios import Usuario
 
 # HERENCIA: Docente reutiliza la clase base Usuario.
 class Docente(Usuario):

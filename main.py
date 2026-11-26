@@ -1,6 +1,7 @@
-from gestion import SistemaGestion
-from horarios import FranjaHoraria
-from persistencia import GestorPersistencia
+
+from modelos.gestion import SistemaGestion
+from modelos.horarios import FranjaHoraria
+from persistencia.gestor_json import GestorPersistencia
 
 
 # INYECCIÓN DE DEPENDENCIAS: main conecta una implementación concreta de persistencia al sistema.

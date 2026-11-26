@@ -1,11 +1,11 @@
-from administrador import Administrador
-from coordinador import Coordinador
-from docente import Docente
-from estudiante import Estudiante
-from entidades import Paralelo, Materia, Aula
-from horarios import Horario
-from interfaces import IPersistencia
-from persistencia import GestorPersistencia
+from roles.administrador import Administrador
+from roles.coordinador import Coordinador
+from roles.docente import Docente
+from roles.estudiante import Estudiante
+from modelos.entidades import Paralelo, Materia, Aula
+from modelos.horarios import Horario
+from persistencia.interfaces import IPersistencia
+from persistencia.gestor_json import GestorPersistencia
 
 
 class SistemaGestion:

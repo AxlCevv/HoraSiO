@@ -1,6 +1,6 @@
-from horarios import PreAsignacion
-from estudiante import Estudiante
-from usuarios import Usuario
+from modelos.horarios import PreAsignacion
+from roles.estudiante import Estudiante
+from modelos.usuarios import Usuario
 
 # HERENCIA: Coordinador comparte el estado y comportamiento común de Usuario.
 class Coordinador(Usuario):

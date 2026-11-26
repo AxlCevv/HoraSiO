@@ -2,20 +2,17 @@
 
 Avance de proyecto en Python con Programación Orientada a Objetos.
 
-## Archivos
+## Estructura
 
-- main.py: menú, conexión de dependencias y punto de entrada.
-- usuarios.py: clase abstracta base con propiedades, métodos y datos encapsulados.
-- administrador.py: clase Administrador, derivada de Usuario.
-- coordinador.py: clase Coordinador, derivada de Usuario.
-- docente.py: clase Docente, derivada de Usuario.
-- estudiante.py: clase Estudiante, derivada de Usuario.
-- interfaces.py: contrato IPersistencia.
-- gestion.py: sistema de gestión y autenticación.
-- persistencia.py: respaldo manual de datos a JSON.
-- entidades.py: paralelo, materia y aula.
-- horarios.py: horarios, asignaciones y validación de colisiones.
+- `main.py`: menú principal y conexión de dependencias.
+- `configuracion.py`: archivo reservado para configuración institucional (vacío).
+- `modelos/`: entidades, horarios, usuarios y `SistemaGestion`.
+- `roles/`: clases de administrador, coordinador, docente y estudiante.
+- `patrones/`: módulos vacíos reservados para patrones creacionales, de comportamiento y estructurales.
+- `persistencia/`: contrato `IPersistencia` e implementación `GestorPersistencia` en JSON.
+- `roles/director_carrera.py`: archivo reservado (vacío).
 
+Los archivos pendientes del esquema se dejaron vacíos. La persistencia JSON existente se conservó.
 ## Conceptos de POO
 
 - Encapsulamiento y propiedades: Usuario guarda atributos internos con _ y valida los datos mediante propiedades.
