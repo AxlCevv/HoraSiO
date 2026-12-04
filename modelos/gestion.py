@@ -1,70 +1,72 @@
-from roles.administrador import Administrador
-from roles.coordinador import Coordinador
-from roles.docente import Docente
-from roles.estudiante import Estudiante
-from modelos.entidades import Paralelo, Materia, Aula
+# Entidades y reglas del dominio académico.
 from modelos.horarios import Horario
-from persistencia.interfaces import IPersistencia
 from persistencia.gestor_json import GestorPersistencia
+from persistencia.interfaces import IPersistencia
+from patrones.factory import obtener_fabrica
+from configuracion.institucional import ConfiguracionInstitucional
+from patrones.comportamiento import SistemaNotificaciones, NotificadorConsola, GestorMemento
+from modelos.entidades import Paralelo, Materia, Aula
+from roles.coordinador import Coordinador
 
-
+# IMPLEMENTACIÓN: SOLID: Inversión de dependencias (DIP)
+# Recibe IPersistencia por constructor; conserva una implementación JSON por defecto.
+# Agrupa usuarios, catálogos, solicitudes y horario; delega el almacenamiento al repositorio recibido.
 class SistemaGestion:
+    # IMPLEMENTACIÓN: SOLID: Inversión de dependencias e inyección por constructor
+    # La persistencia se recibe mediante el contrato IPersistencia.
+    # Inicializa los atributos y dependencias de esta instancia.
     def __init__(self, persistencia: IPersistencia | None = None):
-        self.usuarios = []
-        self.materias = []
-        self.aulas = []
-        self.paralelos = []
-        self.horario_actual = Horario(1, "2026-2027")
-
-        # INYECCIÓN DE DEPENDENCIAS: usa el gestor recibido; si no se pasa uno, crea el predeterminado.
+        self.centro = {}; self.usuarios = []; self.materias = []; self.aulas = []; self.paralelos = []; self.solicitudes = []
+        
+        self.config = ConfiguracionInstitucional()
+        self.notificador = SistemaNotificaciones()
+        self.notificador.agregar_observador(NotificadorConsola())
+        self.memento = GestorMemento()
+        
+        self.horario_actual = Horario(1, getattr(self.config, "periodo", "2025-2026"))
         self.persistencia = persistencia if persistencia is not None else GestorPersistencia()
-        self._cargar_datos_iniciales()
+        
+        # Decisión: ejecuta este bloque si se cumple not self.persistencia.cargar_datos(self).
+        if not self.persistencia.cargar_datos(self): 
+            self._cargar_datos_iniciales()
 
+    # Prepara datos iniciales cuando no se recupera un estado almacenado.
     def _cargar_datos_iniciales(self):
-        paralelo = Paralelo(1, "A", "Segundo Nivel")
-        self.paralelos.append(paralelo)
+        paralelo = Paralelo(1, "A", "Segundo Nivel"); self.paralelos.append(paralelo)
+        self.materias.append(Materia(1, "Programación POO", "POO-202"))
+        self.aulas.append(Aula(1, "Lab 1", 30, "Bloque A"))
+        
+        self.usuarios.extend([
+            obtener_fabrica("administrador").crear_usuario(1, "Alex", "Mora", "admin@horasio.com", "1234"),
+            obtener_fabrica("coordinador").crear_usuario(2, "Carla", "Vera", "coord@horasio.com", "1234"),
+            obtener_fabrica("docente").crear_usuario(3, "Luis", "Paz", "docente@horasio.com", "1234"),
+            obtener_fabrica("estudiante").crear_usuario(4, "Sofia", "Loor", "estudiante@horasio.com", "1234", paralelo=paralelo)
+        ])
 
-        materia = Materia(1, "Programación POO", "POO-202")
-        self.materias.append(materia)
-
-        aula = Aula(1, "Lab 1", 30, "Bloque A")
-        self.aulas.append(aula)
-
-        # Cada constructor crea su subtipo, todos derivados de Usuario.
-        self.usuarios.extend(
-            [
-                Administrador(1, "Alex", "Mora", "admin@horasio.com", "1234"),
-                Coordinador(2, "Carla", "Vera", "coord@horasio.com", "1234"),
-                Docente(3, "Luis", "Paz", "docente@horasio.com", "1234"),
-                Estudiante(4, "Sofia", "Loor", "estudiante@horasio.com", "1234", paralelo),
-            ]
-        )
-
+    # Busca una cuenta válida mediante sus credenciales.
     def autenticar(self, correo, contrasena):
+        # Recorre self.usuarios y procesa cada elemento.
         for usuario in self.usuarios:
-            if usuario.iniciarSesion(correo, contrasena):
-                return usuario
+            # Decisión: ejecuta este bloque si se cumple not getattr(usuario, 'bloqueado', False) and getattr(usuario, 'activo', True) and usuario.in....
+            if not getattr(usuario,"bloqueado",False) and getattr(usuario,"activo",True) and usuario.iniciarSesion(correo, contrasena): return usuario
         return None
 
+    # Operación de delegarRolCoordinador: recibe usuario.
     def delegarRolCoordinador(self, usuario):
-        """Reemplaza el objeto por un Coordinador para que rol y tipo coincidan."""
+        # Recorre enumerate(self.usuarios) y procesa cada elemento.
         for indice, registrado in enumerate(self.usuarios):
+            # Decisión: ejecuta este bloque si se cumple registrado.id == usuario.id.
             if registrado.id == usuario.id:
-                if isinstance(registrado, Coordinador):
-                    return registrado
-
-                # Se conserva la credencial al crear una instancia del subtipo Coordinador.
-                nuevo = Coordinador(
-                    registrado.id,
-                    registrado.nombre,
-                    registrado.apellido,
-                    registrado.correo,
-                    registrado._contrasena,
-                )
+                # Decisión: ejecuta este bloque si se cumple isinstance(registrado, Coordinador).
+                if isinstance(registrado, Coordinador): return registrado
+                nuevo = Coordinador(registrado.id, registrado.nombre, registrado.apellido, registrado.correo, registrado._contrasena)
                 self.usuarios[indice] = nuevo
                 return nuevo
         return None
 
-    def guardar_estado(self):
-        # POLIMORFISMO DE INTERFAZ: cualquier IPersistencia puede guardar el estado.
-        self.persistencia.guardar_datos(self)
+    # Calcula el siguiente identificador de usuario.
+    def generar_id(self):
+        return max((u.id for u in self.usuarios), default=0) + 1
+
+    # Delega el guardado al componente de persistencia.
+    def guardar_estado(self): self.persistencia.guardar_datos(self)
