@@ -1,39 +1,46 @@
-# HoraSIO - Sistema de Gestión de Horarios Académicos
+# HoraSiO
 
-Avance de proyecto en Python con Programación Orientada a Objetos.
+Sistema de escritorio para organizar horarios institucionales. Está desarrollado en Python y permite gestionar instituciones, usuarios, recursos académicos y horarios desde una interfaz gráfica.
 
-## Estructura
+## Funciones
 
-- `main.py`: menú principal y conexión de dependencias.
-- `configuracion.py`: archivo reservado para configuración institucional (vacío).
-- `modelos/`: entidades, horarios, usuarios y `SistemaGestion`.
-- `roles/`: clases de administrador, coordinador, docente y estudiante.
-- `patrones/`: módulos vacíos reservados para patrones creacionales, de comportamiento y estructurales.
-- `persistencia/`: contrato `IPersistencia` e implementación `GestorPersistencia` en JSON.
-- `roles/director_carrera.py`: archivo reservado (vacío).
+- Administración de instituciones y perfiles de administrador, coordinador, docente y estudiante.
+- Gestión de asignaturas, aulas, paralelos, horarios e inscripciones.
+- Importación y exportación de información mediante archivos Excel y PDF.
+- Almacenamiento de datos en SQLite.
 
-Los archivos pendientes del esquema se dejaron vacíos. La persistencia JSON existente se conservó.
-## Conceptos de POO
+## Requisitos
 
-- Encapsulamiento y propiedades: Usuario guarda atributos internos con _ y valida los datos mediante propiedades.
-- Constructores: cada rol llama a super().__init__() para inicializar la parte común.
-- Métodos: inicio de sesión, cambio de contraseña, registro y consulta de horarios.
-- Sobrecarga flexible: Coordinador.registrarEstudiante acepta un objeto Estudiante o sus datos; Usuario.actualizarDatos acepta uno o más campos opcionales. Python simula la sobrecarga de esta manera.
-- Herencia: Administrador, Coordinador, Docente y Estudiante heredan de Usuario.
-- Polimorfismo abstracto: Usuario declara mostrarPanel como abstracto; cada rol lo implementa y main invoca el mismo método.
-- Polimorfismo con interfaz: SistemaGestion recibe una implementación que cumple el contrato IPersistencia y la usa mediante guardar_datos.
-- Inyección de dependencias: main.py crea GestorPersistencia y lo entrega al constructor de SistemaGestion.
+Python y las siguientes bibliotecas:
 
-## Persistencia
+```bash
+python -m pip install "customtkinter>=5.2,<6" "Pillow>=10" "pandas>=2,<4" "openpyxl>=3.1" "xlrd>=2" "reportlab>=4"
+```
 
-La opción 2 del menú exporta un respaldo JSON con usuarios (sin contraseñas), materias, aulas, paralelos y asignaciones de horario. Este avance permite guardar/exportar el estado; todavía no carga el archivo JSON al iniciar el programa.
+## Ejecución
 
-## Usuarios de prueba
+Desde la carpeta `HoraSiO`, ejecuta:
 
-- Administrador: admin@horasio.com / 1234
-- Coordinador: coord@horasio.com / 1234
-- Docente: docente@horasio.com / 1234
-- Estudiante: estudiante@horasio.com / 1234
+```bash
+python main.py
+```
 
-Ejecuta python main.py desde la carpeta del proyecto.
+## Acceso inicial del administrador
+
+- Correo: `admin@horasio.com`
+- Contraseña: `1234`
+
+Estas son las credenciales iniciales. Si la contraseña ya fue cambiada, utiliza la actual.
+
+## Carpetas principales
+
+- `ui/`: interfaz gráfica.
+- `modelos/` y `servicios/`: datos y lógica del sistema.
+- `persistencia/`: almacenamiento SQLite y JSON.
+- `archivos/`: importación y exportación.
+- `pruebas/`: pruebas automatizadas.
+
+## Datos
+
+La base de datos se guarda en `datos_horasio/horasio.db`. Haz una copia de seguridad con la aplicación cerrada y evita compartir credenciales o datos reales.
 
