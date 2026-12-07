@@ -73,7 +73,7 @@ class Instituciones:
         if not nombre or any(n.casefold()==nombre.casefold() for _,n in self.lista()): raise ValueError('Nombre vacío o institución duplicada')
         ident=uuid.uuid4().hex
         s=SistemaGestion.__new__(SistemaGestion)
-        s.config=self.base.config; s.notificador=self.base.notificador; s.memento=type(self.base.memento)()
+        s.config=self.base.config; s.configurar_notificador(); s.memento=type(self.base.memento)()
         s.persistencia=SQLiteStore(self.store.path,ambito=ident)
         s.usuarios=[admin]; s.materias=[]; s.aulas=[]; s.paralelos=[]; s.solicitudes=[]
         s.horario_actual=Horario(1,self.base.horario_actual.periodo)
