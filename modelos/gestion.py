@@ -4,7 +4,7 @@ from persistencia.gestor_json import GestorPersistencia
 from persistencia.interfaces import IPersistencia
 from patrones.factory import obtener_fabrica
 from configuracion.institucional import ConfiguracionInstitucional
-from patrones.comportamiento import SistemaNotificaciones, NotificadorConsola, GestorMemento
+from patrones.comportamiento import SistemaNotificaciones, NotificadorConsola, NotificadorBandeja, GestorMemento
 from modelos.entidades import Paralelo, Materia, Aula
 from roles.coordinador import Coordinador
 
@@ -19,8 +19,7 @@ class SistemaGestion:
         self.centro = {}; self.usuarios = []; self.materias = []; self.aulas = []; self.paralelos = []; self.solicitudes = []
         
         self.config = ConfiguracionInstitucional()
-        self.notificador = SistemaNotificaciones()
-        self.notificador.agregar_observador(NotificadorConsola())
+        self.configurar_notificador()
         self.memento = GestorMemento()
         
         self.horario_actual = Horario(1, getattr(self.config, "periodo", "2025-2026"))
@@ -29,6 +28,12 @@ class SistemaGestion:
         # Decisión: ejecuta este bloque si se cumple not self.persistencia.cargar_datos(self).
         if not self.persistencia.cargar_datos(self): 
             self._cargar_datos_iniciales()
+
+    def configurar_notificador(self):
+        self.notificaciones = []
+        self.notificador = SistemaNotificaciones()
+        self.notificador.agregar_observador(NotificadorConsola())
+        self.notificador.agregar_observador(NotificadorBandeja(self))
 
     # Prepara datos iniciales cuando no se recupera un estado almacenado.
     def _cargar_datos_iniciales(self):
