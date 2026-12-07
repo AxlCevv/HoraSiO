@@ -64,6 +64,7 @@ class GestorPersistencia:
         # 2. GUARDAR DATOS GENERALES (Materias, aulas, paralelos)
         # ---------------------------------------------------------
         datos_generales = {
+            "notificaciones": getattr(sistema, "notificaciones", []),
             "materias": [
                 {"id": m.id, "nombre": m.nombre, "codigo": m.codigo, 
                  "horas_semanales": getattr(m, 'horas_semanales', 4), 
@@ -135,6 +136,7 @@ class GestorPersistencia:
             if not os.path.exists(self._ruta('administrador')): return False
             datos_gen = {'horario_meta': {'periodo': '2026-2027'}}
 
+        sistema.notificaciones = datos_gen.get("notificaciones", [])
         sistema.paralelos = [Paralelo(p["id"], p["nombre"], p["nivel"]) for p in datos_gen.get("paralelos", [])]
         sistema.materias = [Materia(m["id"], m["nombre"], m["codigo"], m.get("horas_semanales", 4), m.get("tipo", "Teórico")) for m in datos_gen.get("materias", [])]
         sistema.aulas = [Aula(a["id"], a["numero"], a["capacidad"], a["ubicacion"]) for a in datos_gen.get("aulas", [])]
