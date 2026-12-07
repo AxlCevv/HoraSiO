@@ -1,4 +1,4 @@
-"""Plantilla y lectura de clubes; la validación pertenece al servicio."""
+#Plantilla y lectura de clubes; la validación pertenece al servicio.
 from openpyxl import Workbook, load_workbook
 from servicios.clubes import preparar_club
 HEADERS=['Club','Día','Inicio','Fin','Lugar']
