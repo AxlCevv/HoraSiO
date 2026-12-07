@@ -138,9 +138,15 @@ class App(ctk.CTk):
         pie=ctk.CTkFrame(nav,fg_color='transparent'); pie.pack(side='bottom',fill='x',padx=10,pady=12)
         ctk.CTkFrame(pie,height=1,fg_color='#58708C').pack(fill='x',pady=(0,10))
         ctk.CTkButton(pie,text='Cerrar sesión',anchor='w',fg_color='#29415E',hover_color='#405B7A',command=lambda:self.safe(self.login)).pack(fill='x')
-        for name,fn in [('Panel de control',self.inicio)]+menus[self.u.rol]+[('Perfil',self.mi_perfil)]:
+        avisos = [('Notificaciones', self.ver_notificaciones)] if self.u.rol in ('Coordinador', 'Docente', 'Estudiante') else []
+        for name,fn in [('Panel de control',self.inicio)]+menus[self.u.rol]+avisos+[('Perfil',self.mi_perfil)]:
             ctk.CTkButton(nav,text=name,anchor='w',command=lambda f=fn:self.safe(f),state='disabled' if getattr(self.u,'cambio_obligatorio',False) and name!='Panel de control' else 'normal').pack(fill='x',padx=10,pady=4)
         self.inicio()
+    def ver_notificaciones(self):
+        self.page('Notificaciones')
+        ctk.CTkLabel(self.body,text='Avisos de horarios y solicitudes de tu cuenta',text_color='#64748B').pack(anchor='w',padx=16)
+        self.table(['Fecha','Mensaje'],self.api.avisos_usuario(self.u))
+
     # Presenta los datos del usuario y la opción de gestionar su contraseña.
     def mi_perfil(self):
         self.page('Perfil'); u=self.u
@@ -580,7 +586,7 @@ class App(ctk.CTk):
         def edit():
             # Decisión: ejecuta este bloque si se cumple editing[0] is None.
             if editing[0] is None: raise ValueError("Seleccione y cargue un horario para editar")
-            self.api.editar_oferta(self.u,editing[0],*values()); self.planificar(); messagebox.showinfo("HoraSiO","Horario actualizado correctamente")
+            self.api.editar_oferta(self.u,editing[0],*values()); self.planificar(); messagebox.showinfo("HoraSiO","Horario actualizado correctamente. Consulte Notificaciones.")
         # Operación de delete: utiliza el estado o los datos del contexto actual.
         def delete():
             x=selected()
@@ -637,7 +643,7 @@ class App(ctk.CTk):
                         self.api.validar_clase(x,temp); temp.preasignaciones.append(x)
                     h.preasignaciones.extend(nuevas)
                     # Intenta la operación y aplica el manejo de excepciones definido abajo.
-                    try: self.api.guardar(self.u,'Importación de horarios')
+                    try: self.api.guardar(self.u,'Importación de horarios',nuevas)
                     except Exception: del h.preasignaciones[-len(nuevas):]; raise
                     win.destroy(); self.planificar()
                 ctk.CTkButton(win,text='Confirmar importación',command=lambda:self.safe(confirmar)).pack(pady=10)
@@ -724,7 +730,7 @@ class App(ctk.CTk):
         # Decisión: ejecuta este bloque si se cumple self.u.rol == 'Coordinador'.
         if self.u.rol=='Coordinador':
             # Operación de borrar: recibe i.
-            def borrar(i): self.s.horario_actual.preasignaciones.remove(self.api.buscar(xs,i)); self.s.publicado=False; self.api.guardar(self.u,'Clase eliminada'); self.horario()
+            def borrar(i): self.api.eliminar_clase(self.u,self.api.buscar(xs,i)); self.horario()
             self.form(self.body,[('ID clase',self.ids(xs))],borrar,'Eliminar clase')
     # Presenta las operaciones de solicitudes según el rol.
     def solicitudes(self,usuario=None,solo_consulta=False):
