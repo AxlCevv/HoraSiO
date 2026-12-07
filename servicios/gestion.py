@@ -5,6 +5,7 @@ from datetime import datetime, date
 from modelos.entidades import Solicitud, Materia,Aula,Paralelo
 from modelos.horarios import PreAsignacion,FranjaHoraria,Horario,minutos
 from patrones.factory import obtener_fabrica
+from patrones.comportamiento import EventoHorario
 from modelos.usuarios import Usuario
 DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes']
 # Operación de ahora: utiliza el estado o los datos del contexto actual.
@@ -31,10 +32,31 @@ class Servicio:
         # Decisión: ejecuta este bloque si se cumple u not in self.s.usuarios or getattr(u, 'bloqueado', False) or (not getattr(u, 'activo', True....
         if not any(x is u for x in self.s.usuarios) or getattr(u,'bloqueado',False) or not getattr(u,'activo',True) or u.rol not in roles: raise ValueError('Acceso denegado')
     # Registra o persiste los cambios de la operación actual.
-    def guardar(self,u,accion):
-        self.s.auditoria.append([ahora(),u.id,accion]); self.s.guardar_estado()
-        # Decisión: ejecuta este bloque si se cumple hasattr(self.s, 'directorio') and self.s is not self.s.directorio.base.
+    def guardar(self,u,accion, sesiones=None):
+        n = len(self.s.notificaciones)
+        try:
+            if sesiones is not None:
+                destinatarios = {u.id}
+                for sesion in sesiones:
+                    for cuenta in self.s.usuarios:
+                        if not getattr(cuenta, 'activo', True) or getattr(cuenta, 'bloqueado', False):
+                            continue
+                        paralelo = getattr(cuenta, 'paralelo', None)
+                        if (cuenta.rol == 'Docente' and sesion.docente is cuenta) or (
+                            cuenta.rol == 'Estudiante' and paralelo and paralelo.id == sesion.paralelo.id
+                        ):
+                            destinatarios.add(cuenta.id)
+                evento = EventoHorario(sorted(destinatarios), ahora(), accion + '. Consulte su horario actualizado.')
+                self.s.notificador.notificar(evento)
+            self.s.auditoria.append([ahora(),u.id,accion]); self.s.guardar_estado()
+        except Exception:
+            del self.s.notificaciones[n:]
+            raise
         if hasattr(self.s,'directorio') and self.s is not self.s.directorio.base: self.s.directorio.base.guardar_estado()
+
+    def avisos_usuario(self,u):
+        self.permiso(u,'Administrador','Coordinador','Docente','Estudiante')
+        return [(fecha,mensaje) for uid,fecha,mensaje in reversed(self.s.notificaciones) if uid == u.id]
     # Operación de buscar: recibe xs, id.
     def buscar(self,xs,id):
         return next((x for x in xs if x.id==int(str(id).split(" | ")[0])),None) or self.error('ID inexistente')
@@ -511,7 +533,7 @@ class Servicio:
             self.compatibilidad(x,a.paralelo); self.validar_disponibilidad(x,a.franja)
     # Construye y registra una sesión tras aplicar las validaciones.
     def clase(self,u,m,a,p,d,dia,inicio,fin,inscritos=None):
-        self.permiso(u,'Coordinador'); h=self.s.horario_actual; x=PreAsignacion(nuevo_id(h.preasignaciones),m,a,p,d,FranjaHoraria(dia,inicio,fin),inscritos); self.validar_clase(x,h); h.preasignaciones.append(x); self.s.publicado=False; self.guardar(u,'Clase asignada')
+        self.permiso(u,'Coordinador'); h=self.s.horario_actual; x=PreAsignacion(nuevo_id(h.preasignaciones),m,a,p,d,FranjaHoraria(dia,inicio,fin),inscritos); self.validar_clase(x,h); h.preasignaciones.append(x); self.s.publicado=False; self.guardar(u,'Clase asignada',[x])
     # Busca una alternativa de horario para los parámetros recibidos.
     def generar(self,u,m,p,d,duracion=60):
         self.permiso(u,'Coordinador'); h=self.s.horario_actual; temp=Horario(h.id,h.periodo); temp.preasignaciones=list(h.preasignaciones)
@@ -535,7 +557,7 @@ class Servicio:
                     temp.preasignaciones.append(x); restante-=duracion; break
         # Decisión: ejecuta este bloque si se cumple restante.
         if restante: self.error('No se encontró una solución completa; no se guardaron cambios')
-        h.preasignaciones=temp.preasignaciones; self.s.publicado=False; self.guardar(u,'Generación automática')
+        nuevas=temp.preasignaciones[len(h.preasignaciones):]; h.preasignaciones=temp.preasignaciones; self.s.publicado=False; self.guardar(u,'Generación automática',nuevas)
 
     # Valida y modifica los datos y el estado de una cuenta.
     def editar_usuario(self,admin,u,nombre,apellido,correo,cedula=None,habilitado=None,academicos=None,estado=None):
@@ -607,12 +629,12 @@ class Servicio:
         h.preasignaciones.insert(i,x); publicado=self.s.publicado; self.s.publicado=False
         auditoria=len(self.s.auditoria)
         # Intenta la operación y aplica el manejo de excepciones definido abajo.
-        try: self.guardar(u,'Clase editada')
+        try: self.guardar(u,'Clase editada',[original,x])
         except Exception:
             h.preasignaciones[i]=original; self.s.publicado=publicado; del self.s.auditoria[auditoria:]; raise
     # Elimina una sesión mediante las reglas del servicio.
     def eliminar_clase(self,u,x):
-        self.permiso(u,'Coordinador'); self.s.horario_actual.preasignaciones.remove(x); self.s.publicado=False; self.guardar(u,'Clase eliminada')
+        self.permiso(u,'Coordinador'); self.s.horario_actual.preasignaciones.remove(x); self.s.publicado=False; self.guardar(u,'Clase eliminada',[x])
 
     # Registra una sesión de oferta académica sin exigir docente asignado.
     def registrar_oferta(self,u,m,a,p,dia,inicio,fin,inscritos=None):
@@ -642,10 +664,11 @@ class Servicio:
 
     # Gestiona la operación de asignar docentes lote.
     def asignar_docentes_lote(self,u,sesiones,d):
+        sesiones=list(sesiones)
         nuevos=self.preparar_asignacion_multiple(u,sesiones,d)
         h=self.s.horario_actual; anterior=h.preasignaciones; publicado=self.s.publicado; n=len(self.s.auditoria)
         h.preasignaciones=nuevos; self.s.publicado=False
-        try: self.guardar(u,'Asignación múltiple docente')
+        try: self.guardar(u,'Asignación múltiple docente',list(sesiones)+[x for x in nuevos if x.id in {a.id for a in sesiones}])
         except Exception:
             h.preasignaciones=anterior; self.s.publicado=publicado; del self.s.auditoria[n:]; raise
 
