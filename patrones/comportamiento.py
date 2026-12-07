@@ -91,7 +91,7 @@ class NotificadorConsola(Observador):
     # Operación de actualizar: recibe m.
     def actualizar(self, m): print(f"[NOTIFICACIÓN] {m}")
 # IMPLEMENTACIÓN: PATRÓN DE COMPORTAMIENTO: Observer
-# Gestiona observadores; se instancia en SistemaGestion, no se acredita emisión en flujo principal.
+# Gestiona observadores; recibe eventos de horarios desde Servicio.
 # Define SistemaNotificaciones y agrupa sus atributos y operaciones.
 class SistemaNotificaciones:
     # IMPLEMENTACIÓN: POO: Constructor
@@ -104,6 +104,26 @@ class SistemaNotificaciones:
     def notificar(self, m):
         # Recorre self._observadores y procesa cada elemento.
         for o in self._observadores: o.actualizar(m)
+
+# Observador concreto: convierte un evento en avisos para la bandeja persistente.
+class NotificadorBandeja(Observador):
+    def __init__(self, sistema):
+        self.sistema = sistema
+
+    def actualizar(self, evento):
+        if isinstance(evento, EventoHorario):
+            for usuario_id in evento.destinatarios:
+                self.sistema.notificaciones.append([usuario_id, evento.fecha, evento.mensaje])
+
+
+class EventoHorario:
+    def __init__(self, destinatarios, fecha, mensaje):
+        self.destinatarios = tuple(destinatarios)
+        self.fecha = fecha
+        self.mensaje = mensaje
+
+    def __str__(self):
+        return self.mensaje
 
 # --- MEMENTO ---
 # IMPLEMENTACIÓN: PATRÓN DE COMPORTAMIENTO: Memento
