@@ -125,7 +125,6 @@ def pdf_tabla(path,user,headers,rows):
     t=Table(data,repeatRows=1,colWidths=[(landscape(A4)[0]-72)/len(headers)]*len(headers)); t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#DCE7F5')),('GRID',(0,0),(-1,-1),.3,colors.grey),('VALIGN',(0,0),(-1,-1),'TOP')]))
     SimpleDocTemplate(path,pagesize=landscape(A4)).build([Paragraph('HoraSiO | Horario personal',styles['Title']),Paragraph(escape(user.nombre+' '+user.apellido+' · '+user.rol),styles['Normal']),Spacer(1,16),t])
 
-
 # Gestiona la operación de pdf.
 def pdf(path,user,headers,rows,centro=None,periodo='',titulo='Horario semanal'):
     """Exportación semanal: comparte clasificación y geometría con la vista."""
